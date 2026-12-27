@@ -16,10 +16,9 @@ config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"
 
 [autoload]
-
-Game="*res://scripts/game_state.gd"
-Sfx="*res://scripts/sfx.gd"
-
+   Game="*res://game_state.gd"
+   Sfx="*res://sfx.gd"
+   
 [display]
 
 window/size/viewport_width=720
