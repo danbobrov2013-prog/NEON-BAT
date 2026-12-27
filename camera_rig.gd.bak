@@ -1,0 +1,81 @@
+class_name CamRig
+extends Camera3D
+
+enum Mode { IDLE, PITCH, FLIGHT, RESULT }
+
+var mode: Mode = Mode.IDLE
+var ball: Ball = null
+var t := 0.0
+var shake_amp := 0.0
+var look_pos := Vector3(0, 1, -4)
+var fov_t := 55.0
+
+func _ready() -> void:
+	current = true
+	fov = 55.0
+	near = 0.05
+	far = 900.0
+	position = Vector3(3.4, 2.3, 4.6)
+
+func idle() -> void:
+	mode = Mode.IDLE
+
+func pitch_view() -> void:
+	mode = Mode.PITCH
+
+func chase(b: Ball) -> void:
+	ball = b
+	mode = Mode.FLIGHT
+
+func result(b: Ball) -> void:
+	ball = b
+	mode = Mode.RESULT
+
+func shake(a: float) -> void:
+	shake_amp = maxf(shake_amp, a)
+
+func _process(dt: float) -> void:
+	t += dt
+	var dp: Vector3
+	var dl: Vector3
+	var k := 6.0
+	match mode:
+		Mode.IDLE:
+			dp = Vector3(3.4 + sin(t * 0.25) * 0.5, 2.3 + sin(t * 0.18) * 0.15, 4.8 + cos(t * 0.21) * 0.4)
+			dl = Vector3(0, 1.15, -4)
+			fov_t = 55.0
+		Mode.PITCH:
+			dp = Vector3(2.7, 1.95, 3.6)
+			dl = Vector3(0, 1.25, -8)
+			fov_t = 57.0
+		Mode.FLIGHT:
+			if ball != null:
+				var bp := ball.global_position
+				dp = bp + Vector3(2.6, clampf(bp.y * 0.5 + 1.8, 1.6, 26.0), 6.8)
+				dl = bp + (ball.velocity.normalized() * 3.0 if ball.velocity.length() > 0.5 else Vector3(0, 0, -3))
+				k = 7.5
+				fov_t = 62.0
+			else:
+				dp = position
+				dl = look_pos
+		Mode.RESULT:
+			if ball != null:
+				var a := t * 0.3
+				dp = ball.global_position + Vector3(sin(a) * 5.5, 2.2, cos(a) * 5.5)
+				dp.y = maxf(dp.y, 1.2)
+				dl = ball.global_position + Vector3(0, 0.4, 0)
+				k = 3.0
+				fov_t = 50.0
+			else:
+				dp = position
+				dl = look_pos
+	position = position.lerp(dp, 1.0 - exp(-k * dt))
+	look_pos = look_pos.lerp(dl, 1.0 - exp(-8.0 * dt))
+	if shake_amp > 0.001:
+		position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake_amp * 0.12
+		shake_amp *= exp(-6.0 * dt)
+	else:
+		shake_amp = 0.0
+	if position.distance_to(look_pos) > 0.1:
+		look_at(look_pos)
+	fov = lerpf(fov, fov_t, 1.0 - exp(-4.0 * dt))
